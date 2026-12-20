@@ -1,0 +1,33 @@
+
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FxTradePro | Deriv Bots & Digit Analysis Kenya</title>
+<meta name="description" content="Free Deriv bots, Even Odd Over Under Matches Differs analysis Kenya">
+<meta name="robots" content="index,follow"><meta property="og:title" content="FxTradePro Deriv Bots">
+<style>body{font-family:Arial;background:#0b1220;color:#fff;margin:0;padding:15px}h1{color:#00e676}.btn{display:block;background:#00c853;color:#fff;padding:14px;text-align:center;border-radius:10px;text-decoration:none;font-weight:bold;margin:10px 0}.login{background:#2962ff}.card{background:#16213a;padding:15px;border-radius:12px;margin:12px 0}button{background:#00e676;border:0;padding:12px;border-radius:8px;font-weight:bold;width:100%}select,input{width:100%;padding:11px;margin:6px 0;border-radius:8px;border:0}.stop{background:#ff1744;color:#fff}small{color:#aaa}</style></head>
+<body><h1>FxTradePro</h1><p>Free Deriv Bots + Digit Analysis</p>
+<a class="btn" href="https://t.deriv.link?t=FHKVK3P3EQWA">Open Deriv Account</a>
+<a class="btn login" href="https://oauth.deriv.com/oauth2/authorize?app_id=35hxCXV9ddyNbwTsSKy0H">Login with Deriv</a>
+<div class="card"><b>Market</b><select id="m"><option value="1HZ10V">Volatility 10 (1s)</option><option value="1HZ25V">Volatility 25 (1s)</option><option value="1HZ50V">Volatility 50 (1s)</option><option value="1HZ75V">Volatility 75 (1s)</option><option value="1HZ100V">Volatility 100 (1s)</option></select>
+<label>Stake $</label><input id="stake" type="number" value="0.35" step="0.01">
+<label>Martingale x</label><input id="mart" type="number" value="2" step="0.1">
+<label>Take Profit $</label><input id="tp" type="number" value="5">
+<label>Stop Loss $</label><input id="sl" type="number" value="5">
+<p>Last Digit: <b id="digit">-</b> | Price: <span id="price">-</span></p>
+<p>Profit: $<b id="profit">0.00</b></p><p id="status">Demo mode. Login for real trading.</p></div>
+<div id="bots"></div><small>Risk warning: Trading is risky, no bot guarantees profit. Test on demo first.</small>
+<script>
+const APP="35hxCXV9ddyNbwTsSKy0H";let ws,running=null,profit=0,curStake=0,lastDigit=null;
+const bots=[["Even Bot","DIGITEVEN",""],["Odd Bot","DIGITODD",""],["Over 2 Bot","DIGITOVER",2],["Under 7 Bot","DIGITUNDER",7],["Matches Bot","DIGITMATCH",5],["Differs Bot","DIGITDIFF",5],["Rise Bot","CALL",""],["Fall Bot","PUT",""]];
+bots.forEach((b,i)=>{let d=document.createElement("div");d.className="card";d.innerHTML=`<h3>${b[0]}</h3><button onclick="runBot(${i})">▶ Run ${b[0]}</button>`;document.getElementById("bots").appendChild(d)});
+function connect(){ws=new WebSocket("wss://ws.derivws.com/websockets/v3?app_id="+APP);ws.onopen=()=>{let t=new URLSearchParams(location.search).get("token1");if(t)ws.send(JSON.stringify({authorize:t}));subscribe()};ws.onmessage=e=>{let d=JSON.parse(e.data);if(d.tick){let p=d.tick.quote;document.getElementById("price").innerText=p;lastDigit=parseInt(String(p.toFixed(d.tick.pip_size)).slice(-1));document.getElementById("digit").innerText=lastDigit}if(d.authorize)document.getElementById("status").innerText="Logged in: "+d.authorize.loginid;if(d.buy)document.getElementById("status").innerText="Trade placed ID "+d.buy.contract_id;if(d.proposal_open_contract&&d.proposal_open_contract.is_sold){let pr=+d.proposal_open_contract.profit;profit+=pr;update();if(running)setTimeout(()=>trade(),1000)}}}
+function subscribe(){ws.send(JSON.stringify({ticks:document.getElementById("m").value,subscribe:1}))}
+document.getElementById("m").onchange=()=>{if(ws)ws.close();connect()};
+function update(){document.getElementById("profit").innerText=profit.toFixed(2)}
+function runBot(i){if(running===i){running=null;document.getElementById("status").innerText="Stopped";return}running=i;profit=0;curStake=+document.getElementById("stake").value;update();trade()}
+function trade(){if(running===null)return;if(profit>=+document.getElementById("tp").value||profit<=-+document.getElementById("sl").value){running=null;document.getElementById("status").innerText="TP/SL reached. Stopped.";return}
+let b=bots[running],token=new URLSearchParams(location.search).get("token1");
+if(!token){let win=Math.random()<0.5;let pr=win?curStake*0.95:-curStake;profit+=pr;curStake=win?+document.getElementById("stake").value:curStake*+document.getElementById("mart").value;update();document.getElementById("status").innerText=b[0]+" demo: "+(win?"WIN":"LOSS")+" digit "+lastDigit;setTimeout(trade,1500);return}
+let params={amount:curStake,basis:"stake",contract_type:b[1],currency:"USD",duration:1,duration_unit:"t",symbol:document.getElementById("m").value};if(b[2]!=="")params.barrier=b[2];
+ws.send(JSON.stringify({buy:1,price:curStake,parameters:params}));}
+connect();
+</script></body></html>
